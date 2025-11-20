@@ -1,7 +1,87 @@
-#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
+
+
+int string_length(const char *string) {
+  int i = 0;
+  while(string[i]) {
+    i++;
+  }
+
+  return i;
+}
+
+void string_copy(char *dest, const char *source) {
+  int i = 0;
+  for(i = 0; source[i]; i ++) {
+    *(dest + i) = *(source + i);
+  }
+  dest[i] = '\0';
+}
+
+int string_compare(const char *first, const char *second) {
+  for(int i = 0; first[i] || second[i]; i++) {
+    if (first[i] != second[i]) {
+      return first[i] - second[i];
+    }
+  }
+  return 0;
+}
+
+int is_delimiter(char c, const char *delim) {
+  for (int i = 0; delim[i]; i++) {
+    if (c == delim[i]) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+char *string_token(char *str, char *delim) {
+  static char *next = NULL;
+
+  if (str != NULL) {
+    next = str;
+  }
+
+  if (next == NULL || *next == '\0') {
+    return NULL;
+  }
+
+  while (next && is_delimiter(*next, delim)) {
+    next++;
+  }
+
+  if (*next == '\0') {
+    return NULL;
+  }
+
+  char *token_start = next;
+
+  while (*next && !is_delimiter(*next, delim)) {
+    next++;
+  }
+
+  if (*next != '\0') {
+    *next = '\0';
+    next++;
+  }
+
+  return token_start;
+}
+
+
+char *to_lowercase(char *c) {
+  for(int i = 0; c[i]; i++) {
+    if (c[i] >= 'A' && c[i] <= 'Z') {
+      c[i] += 32;
+    }
+  }
+
+  return c;
+}
+
+
 typedef struct Entry {
   struct Entry *next;
   char *key;
@@ -16,8 +96,8 @@ typedef struct {
 
 Entry *make_entry(char *key) {
   Entry *newEntry = malloc(sizeof(Entry));
-  newEntry->key = malloc(strlen(key) + 1);
-  strcpy(newEntry->key, key);
+  newEntry->key = malloc(string_length(key) + 1);
+  string_copy(newEntry->key, key);
   newEntry->count = 1;
   newEntry->next = NULL;
 
@@ -58,7 +138,7 @@ int insert(HashTable *table, char *key) {
 
   Entry *current = table->shelves[shelfIdx];
   while (current != NULL) {
-    if (strcmp(current->key, key) == 0) {
+    if (string_compare(current->key, key) == 0) {
       current->count++;
       return current->count;
     }
@@ -78,7 +158,7 @@ int get(HashTable *table, char *key) {
 
   Entry *current = table->shelves[shelfIdx];
   while(current != NULL) {
-    if (strcmp(current->key, key) == 0) {
+    if (string_compare(current->key, key) == 0) {
       return current->count;
     }
     current = current->next;
@@ -170,14 +250,11 @@ int main(int argc, char *argv[]) {
   char buff[50];
 
   while (fgets(buff, sizeof(buff), file)) {
-    char *token = strtok(buff, " ,./?!'\";:\n");
+    char *token = string_token(buff, " ,./?!'\";:\n");
 
     while(token != NULL) {
-      for (int i = 0; token[i]; i++) {
-        token[i] = tolower(token[i]);
-      }
-      insert(table, token);
-      token = strtok(NULL, " ,./?!'\";:\n");
+      insert(table, to_lowercase(token));
+      token = string_token(NULL, " ,./?!'\";:\n");
     }
   }
 
